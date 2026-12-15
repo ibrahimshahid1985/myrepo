@@ -121,6 +121,28 @@ CODE("""Position DoubleRotateWithLeft( Position K3 )      // LR
    return SingleRotateWithLeft( K3 );              // rotate at k3
 }""")
 
+H3("Mirror images (slides 31, 33)")
+CODE("""Position SingleRotateWithRight( Position K1 )   // RR: left rotation
+{  Position K2 = K1->Right;
+   K1->Right = K2->Left;
+   K2->Left  = K1;
+   K1->Height = Max( Height(K1->Left), Height(K1->Right) ) + 1;
+   K2->Height = Max( Height(K2->Right), K1->Height ) + 1;
+   return K2;  /* New root */  }
+
+Position DoubleRotateWithRight( Position K1 )   // RL
+{  K1->Right = SingleRotateWithLeft( K1->Right );   // rotate at k3 (right child)
+   return SingleRotateWithRight( K1 );              // rotate at k1
+}""")
+H2("Node structure", "slides 24-26")
+CODE("""struct AvlNode
+{
+    int      Element;
+    AvlTree  Left;
+    AvlTree  Right;
+    int      Height;      // stored in every node
+};""")
+P("After an insert, if a node's height does not change, nothing above it changes either: done. Otherwise check for an imbalance and choose a single or double rotation (slide 24).")
 H2("8. Insert code", "slides 26-29")
 CODE("""int Height( Position P ) { return P == NULL ? -1 : P->Height; }
 
@@ -154,21 +176,31 @@ SOLVED("Insert 3, 2, 1, 4, 5, 6, 7 (slides 10-13)", "Without balancing, the BST 
        ["+1: node 3 is +2, <b>LL at 3</b> → 2[1, 3].", "+4: no rotation.", "+5: node 3 is −2, <b>RR at 3</b> → 2[1, 4[3, 5]].",
         "+6: root 2 is −2, <b>RR at 2</b> → 4[2[1, 3], 5[ , 6]] (3 moves to 2's right).", "+7: node 5 is −2, <b>RR at 5</b> → 6[5, 7]."],
        "4[2[1, 3], 6[5, 7]]: a perfect tree of height 2.")
-FIG(seq_grid(avl_states([3, 2, 1, 4, 5, 6, 7]), cols=2, w=170, h=120, dy=26), "Tree after each insert. Red heading = a rotation happened. Green = the new key.")
+FIG(seq_grid(avl_states([3, 2, 1, 4, 5, 6, 7]), cols=3, w=170, h=120, dy=26), "Tree after each insert. Red heading = a rotation happened. Green = the new key.")
 SOLVED("Continue with 16, 15, 14, 13, 12, 11, 10, 8, 9 (slides 17-23)", "Start from 4[2[1, 3], 6[5, 7]].",
        ["+16: no rotation.", "+15: <b>RL at 7</b> (R to 16, L to 15) → 15[7, 16].", "+14: <b>RL at 6</b> → 7[6[5], 15[14, 16]].",
         "+13: <b>RR at 4</b> (root) → 7 becomes the root (slide 20).", "+12: <b>LL at 14</b> → 13[12, 14].", "+11: <b>LL at 15</b> → 13 rises.",
         "+10: <b>LL at 12</b> → 11[10, 12].", "+8: no rotation.", "+9: <b>LR at 10</b> (L to 8, R to 9) → 9[8, 10]."],
        "7[4[2[1, 3], 6[5]], 13[11[9[8, 10], 12], 15[14, 16]]], height 4.")
-FIG(seq_grid(avl_states([16, 15, 14, 13, 12, 11, 10, 8, 9], build((4, (2, 1, 3), (6, 5, 7)))), cols=1, w=350, h=178, dy=30, r=9, size=9))
+_st = avl_states([16, 15, 14, 13, 12, 11, 10, 8, 9], build((4, (2, 1, 3), (6, 5, 7))))
+for _i in range(0, len(_st), 4):
+    FIG(seq_grid(_st[_i:_i + 4], cols=2, w=340, h=178, dy=30, r=9, size=9))
 SOLVED("Practice from slide 37: 10, 20, 30, 40, 50, 25", "Build the AVL tree.",
        ["+30: <b>RR at 10</b> → 20[10, 30].", "+40: no rotation.", "+50: <b>RR at 30</b> → 20[10, 40[30, 50]].",
         "+25: goes left of 30. Root 20 is −2; path R (40), L (30) → <b>RL at 20</b>: 30 goes to the top, 25 moves under 20."],
        "30[20[10, 25], 40[ , 50]].")
-FIG(seq_grid(avl_states([10, 20, 30, 40, 50, 25]), cols=2, w=170, h=120, dy=26))
+FIG(seq_grid(avl_states([10, 20, 30, 40, 50, 25]), cols=3, w=170, h=120, dy=26))
 
 # ======================= PART 2: GRAPHS
 S.append("<h1 id=graphs>Part 2 · Graphs <span class=src>Lecture 12</span></h1>")
+H2("0. Where graphs appear", "slides 2-3")
+TABLE(["Application", "Vertices", "Edges", "Typical question"],
+      [["Maps / GPS", "junctions", "roads (weighted by distance)", "shortest route from Topi to Peshawar?"],
+       ["Social networks", "people", "friendships", "who might you know through a friend?"],
+       ["The Internet", "routers", "links", "how does a packet reach a server?"],
+       ["Course prerequisites", "courses", "arcs 'must finish first'", "in which order can you take courses?"],
+       ["Air flights (slide 3)", "cities", "direct flights (weighted)", "direct flight? path exists? cheapest trip?"],
+       ["Wireless stations (slide 3)", "stations", "complete graph, weight = distance", "connect all stations with least transmit power"]])
 H2("1. Definition and terms", "slides 4-6")
 UL(["<b>G = (V, E)</b>: V = set of vertices, E = set of edges; each edge is a pair (v, w). n = |V|, m = |E|.",
     "<b>Undirected</b>: unordered pairs {v, w}. <b>Directed</b> (digraph): ordered pairs (v, w), an arrow. <b>Weighted</b>: each edge has a cost.",
@@ -193,6 +225,10 @@ SOLVED("Matrix or list? (slide 11)", "Choose for each.",
 H2("3. BFS: breadth-first search", "slides 12-24")
 UL(["Visits vertices <b>by distance</b> from s: 1 step, then 2, then 3. Uses a <b>queue</b> (FIFO).", "<b>visited[ ]</b> is needed because graphs have cycles; mark a vertex when it is <b>enqueued</b>.",
     "Records <b>pred[w]</b> (who found w) and <b>dist[w] = dist[v] + 1</b>. The pred edges form the <b>BFS tree</b>; its paths are <b>shortest</b> (fewest edges)."])
+SOLVED("Distance from the source (slide 13)", "Source s = 2 in the lecture graph. Distance = number of edges on a shortest path.",
+       ["Distance 1: <b>1, 4, 8</b> (neighbours of 2).", "Distance 2: <b>0, 3, 7, 9</b> (new neighbours of 1, 4, 8).", "Distance 3: <b>5, 6</b>."],
+       "BFS visits exactly in this order of distance.")
+P("<b>Why a queue?</b> FIFO: first discovered, first expanded, so BFS moves outward level by level. <b>Why visited[ ]?</b> Each vertex is enqueued at most once, so cycles cannot cause an infinite loop (slide 14).")
 CODE("""BFS(s):
   for each vertex v: visited[v] = false
   Q = empty queue;  visited[s] = true;  enqueue(Q, s)
@@ -242,6 +278,25 @@ TABLE(["", "BFS", "DFS"], [["Order", "by distance from s", "as deep as possible"
       ["Shortest path (unweighted)", "<b>yes</b>", "no"], ["Typical use", "fewest hops, levels", "cycles, components, topological order"]])
 P("Slide 39: <i>fewest flights between two cities</i> → <b>BFS</b>. <i>Does a prerequisite graph contain a cycle?</i> → <b>DFS</b>.")
 
+H3("C++ implementation (slide 41)")
+CODE("""void bfs(int s, vector<vector<int>>& adj) {
+  int n = adj.size();
+  vector<bool> vis(n, false);
+  vector<int> pred(n, -1), d(n, -1);
+  queue<int> q;
+  vis[s] = true; d[s] = 0; q.push(s);
+  while (!q.empty()) {
+    int v = q.front(); q.pop();
+    for (int w : adj[v])
+      if (!vis[w]) { vis[w] = true; pred[w] = v; d[w] = d[v] + 1; q.push(w); }
+  }
+}
+void rdfs(int v, vector<vector<int>>& adj, vector<bool>& vis, vector<int>& pred) {
+  vis[v] = true;
+  for (int w : adj[v])
+    if (!vis[w]) { pred[w] = v; rdfs(w, adj, vis, pred); }
+}""")
+P("adj[v] is the adjacency list of v. Both run in O(n + m). Very deep graphs may overflow the recursion stack: use an explicit stack.")
 H2("5. Connected components and trees", "slides 42-43")
 CODE("""count = 0
 for each vertex v:
@@ -250,6 +305,8 @@ for each vertex v:
     count++""")
 FIG(static(360, 160, draw_graph(PC, EC)), "Slide 42: <b>3 components</b>: {0,1,2,3}, {4,5,6}, {7,8}. Time O(n + m).")
 KEY("A <b>tree</b> is connected and acyclic. For n vertices, equivalent: G is a tree ⇔ connected with exactly <b>n − 1</b> edges ⇔ acyclic with exactly n − 1 edges. BFS/DFS trees are spanning trees.")
+FIG(static(360, 150, draw_graph(PT, ET)), "Slide 43.")
+SOLVED("Is it a tree? (slide 43)", "The graph above has 7 vertices and 6 edges and is connected.", ["n − 1 = 6 edges.", "Connected."], "<b>Yes</b>, it is a tree.")
 
 H2("6. Directed graphs, DAGs, topological sort", "slides 44-47")
 UL(["Arc (u, v) goes from u to v: +1 to <b>outdeg(u)</b>, +1 to <b>indeg(v)</b>. Σ indeg = Σ outdeg = m.",
@@ -293,6 +350,7 @@ SOLVED("Dijkstra from s (slide 49)", "Find the cheapest cost to every vertex.",
         "Step 2 (finish x = 5): u improves 10 → 7, v gets 14, y gets 7.", "Step 3 (finish u = 7): v improves 14 → 8."],
        "s→x <b>5</b>, s→x→u <b>7</b>, s→x→y <b>7</b>, s→x→u→v <b>8</b>.")
 
+P("<b>C++ version (slide 50)</b> works on an adjacency matrix <code>graph[6][6]</code>: <code>dist[]</code> starts at INT_MAX, <code>Tset[]</code> marks finished vertices, <code>minimumDist</code> picks the unfinished vertex with the smallest dist, then every unfinished neighbour i with <code>dist[m] + graph[m][i] &lt; dist[i]</code> is updated. Scanning for the minimum each round makes this version O(n²).")
 H2("8. Summary", "slide 51")
 TABLE(["Tool", "Solves", "Uses", "Time"],
       [["BFS", "fewest-edge paths, levels", "queue", "O(n + m)"], ["DFS", "cycles, components, structure", "recursion / stack", "O(n + m)"],
