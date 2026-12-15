@@ -29,22 +29,26 @@ def avl_states(keys, t=None):
     return st
 
 S = []  # html chunks
-def H2(t, src=""): S.append(f"<h2>{t}{f' <span class=src>{src}</span>' if src else ''}</h2>")
+K = []  # kinds
+class _S(list):
+    pass
+
+def H2(t, src=""): K.append((len(S),"h2")); S.append(f"<h2>{t}{f' <span class=src>{src}</span>' if src else ''}</h2>")
 def H3(t): S.append(f"<h3>{t}</h3>")
 def P(t): S.append(f"<p>{t}</p>")
 def UL(items): S.append("<ul>" + "".join(f"<li>{i}</li>" for i in items) + "</ul>")
 def KEY(t): S.append(f"<div class=key>{t}</div>")
 def TRAP(t): S.append(f"<div class=trap><b>Trap:</b> {t}</div>")
-def FIG(svg, cap=""): S.append(f"<figure>{strip_stages(svg)}{f'<figcaption>{cap}</figcaption>' if cap else ''}</figure>")
+def FIG(svg, cap=""): K.append((len(S),"fig")); S.append(f"<figure>{strip_stages(svg)}{f'<figcaption>{cap}</figcaption>' if cap else ''}</figure>")
 def CODE(t): S.append(f"<pre>{e(t)}</pre>")
 def TABLE(head, rows, cls=""):
     S.append(f"<div class=tw><table class='{cls}'><tr>" + "".join(f"<th>{h}</th>" for h in head) + "</tr>" + "".join("<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>" for r in rows) + "</table></div>")
 def SOLVED(title, problem, steps, answer):
     s = f"<div class=solved><div class=stag>SOLVED</div><h4>{title}</h4><p class=prob>{problem}</p><ol>" + "".join(f"<li>{x}</li>" for x in steps) + f"</ol><p class=ans><b>Answer:</b> {answer}</p></div>"
-    S.append(s)
+    K.append((len(S),"solved")); S.append(s)
 
 # ======================= PART 1: AVL
-S.append("<h1 id=avl>Part 1 · AVL Trees <span class=src>Lecture 11</span></h1>")
+K.append((len(S),"h1")); S.append("<h1 id=avl>Part 1 · AVL Trees <span class=src>Lecture 11</span></h1>")
 H2("1. Definition", "slide 2")
 UL(["An <b>AVL tree</b> is a <b>binary search tree</b> (smaller keys left, bigger keys right) in which, <b>for every node</b>, the heights of the left and right subtrees differ by <b>at most 1</b>.",
     "<b>Height</b> = number of edges on the longest path down to a leaf. <b>Height of one node: 0. Height of an empty subtree: −1.</b>",
@@ -75,6 +79,14 @@ ins6 = T((5, (2, 1, (4, 3, None)), (8, (7, 6, None), None))); fixed = T((5, (2, 
 FIG(static(360, 150, text(90, 18, "insert 6: node 8 is +2", 11, RED2, "middle", 700), text(270, 18, "after rotation at 8", 11, OK, "middle", 700),
            draw_tree(ins6, 8, 38, 170, 30, r=10, hl={6: 'green', 8: 'red'}), draw_tree(fixed, 188, 38, 166, 34, r=10, hl={6: 'green', 7: 'green', 8: 'green'})),
     "Slides 4-5. Nodes 7, 8, 5 are on the path; 8 is the deepest broken node. (Slide 5's 'rebalance node 7' means 7 ends up on top.)")
+SOLVED("Insert 6 (slides 4-5)", "Tree 5[2[1, 4[3]], 8[7]]. Insert 6.",
+       ["BST insert: 6 &gt; 5 go right, 6 &lt; 8 go left, 6 &lt; 7 go left: 6 becomes the left child of 7.",
+        "Walk up the path 6 → 7 → 8 → 5.",
+        "Node 7: left height 0, right −1, balance <b>+1</b> (OK).",
+        "Node 8: left height 1, right −1, balance <b>+2</b>: broken. Deepest broken node is 8.",
+        "Node 5: left height 2 (2-4-3), right height 2, balance 0.",
+        "6 is in the <b>left</b> subtree of 8's <b>left</b> child: case <b>LL</b>, single right rotation at 8: 7 moves up with children 6 and 8."],
+       "5[2[1, 4[3]], 7[6, 8]]: every balance is now −1, 0 or +1.")
 
 H2("5. The four cases", "slides 6-8")
 P("Name the case by the <b>first two steps</b> on the path from α down to the new key.")
@@ -192,7 +204,7 @@ SOLVED("Practice from slide 37: 10, 20, 30, 40, 50, 25", "Build the AVL tree.",
 FIG(seq_grid(avl_states([10, 20, 30, 40, 50, 25]), cols=3, w=170, h=120, dy=26))
 
 # ======================= PART 2: GRAPHS
-S.append("<h1 id=graphs>Part 2 · Graphs <span class=src>Lecture 12</span></h1>")
+K.append((len(S),"h1")); S.append("<h1 id=graphs>Part 2 · Graphs <span class=src>Lecture 12</span></h1>")
 H2("0. Where graphs appear", "slides 2-3")
 TABLE(["Application", "Vertices", "Edges", "Typical question"],
       [["Maps / GPS", "junctions", "roads (weighted by distance)", "shortest route from Topi to Peshawar?"],
@@ -304,6 +316,11 @@ for each vertex v:
     DFS(v)        // finds 1 component
     count++""")
 FIG(static(360, 160, draw_graph(PC, EC)), "Slide 42: <b>3 components</b>: {0,1,2,3}, {4,5,6}, {7,8}. Time O(n + m).")
+SOLVED("Count the components (slide 42)", "Vertices 0-8, edges 0-1, 0-2, 1-2, 2-3, 4-5, 5-6, 7-8. Use the loop: for each unvisited v, count++ and DFS(v).",
+       ["v = 0 unvisited: count = 1, DFS(0) visits 0, 1, 2, 3.", "v = 1, 2, 3 already visited: skip.",
+        "v = 4 unvisited: count = 2, DFS(4) visits 4, 5, 6.", "v = 5, 6 visited: skip.",
+        "v = 7 unvisited: count = 3, DFS(7) visits 7, 8.", "v = 8 visited: skip. Every vertex and edge was handled once: O(n + m)."],
+       "<b>3 components</b>: {0, 1, 2, 3}, {4, 5, 6}, {7, 8}.")
 KEY("A <b>tree</b> is connected and acyclic. For n vertices, equivalent: G is a tree ⇔ connected with exactly <b>n − 1</b> edges ⇔ acyclic with exactly n − 1 edges. BFS/DFS trees are spanning trees.")
 FIG(static(360, 150, draw_graph(PT, ET)), "Slide 43.")
 SOLVED("Is it a tree? (slide 43)", "The graph above has 7 vertices and 6 edges and is connected.", ["n − 1 = 6 edges.", "Connected."], "<b>Yes</b>, it is a tree.")
@@ -378,7 +395,7 @@ th,td{border:1px solid #cfd6e3;padding:5px 8px;text-align:left;vertical-align:to
 .solved h4{margin:2px 0 6px;font-size:16px}.stag{display:inline-block;background:#1a9a5f;color:#fff;font-size:11px;font-weight:800;letter-spacing:.08em;border-radius:5px;padding:1px 7px}
 .prob{color:#40527a;margin:4px 0}.ans{background:#e2f6ea;border-radius:8px;padding:7px 10px;margin:8px 0 0}
 .solved figure{border:0;padding:0}
-@media print{body{background:#fff}.solved,figure,table,pre{break-inside:avoid}header{box-shadow:none}}
+@media print{body{background:#fff}h1,h2,h3{break-after:avoid;page-break-after:avoid}.solved,figure,table,pre{break-inside:avoid}header{box-shadow:none}}
 """
 doc = f"""<!DOCTYPE html><html lang=en><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>
 <title>AVL Trees &amp; Graphs: quiz sheet</title><style>{css}</style></head><body><main>
@@ -386,4 +403,33 @@ doc = f"""<!DOCTYPE html><html lang=en><head><meta charset=utf-8><meta name=view
 <p><a href='#avl'>Part 1 · AVL trees</a> &nbsp;·&nbsp; <a href='#graphs'>Part 2 · Graphs</a></p></header>
 {''.join(S)}</main></body></html>"""
 open(sys.argv[1], "w").write(doc)
+if len(sys.argv) > 2:
+    kind = dict(K)
+    n = len(S)
+    def near_solved(i):
+        for d in (-1, 1):
+            j = i + d
+            while 0 <= j < n and kind.get(j) == "fig": j += d
+            if 0 <= j < n and kind.get(j) == "solved": return True
+        return False
+    keep = [i for i in range(n) if kind.get(i) in ("h1", "solved") or (kind.get(i) == "fig" and near_solved(i))]
+    # h2 kept only if a solved follows before next h2/h1
+    for i in range(n):
+        if kind.get(i) == "h2":
+            j = i + 1
+            while j < n and kind.get(j) not in ("h2", "h1"):
+                if kind.get(j) == "solved": keep.append(i); break
+                j += 1
+    keep.sort()
+    num = [0]
+    def lab(c):
+        if c.startswith("<div class=solved>"):
+            num[0] += 1
+            return c.replace("<div class=stag>SOLVED</div>", f"<div class=stag>EXAMPLE {num[0]}</div>", 1)
+        return c
+    body = "".join(lab(S[i]) for i in keep)
+    ex = doc.replace("".join(S), body).replace("AVL Trees &amp; Graphs: quiz sheet", "AVL Trees &amp; Graphs: worked examples").replace(
+        "The important slide content, with every slide example solved.", f"Every worked example from the slides, solved step by step ({num[0]} examples).")
+    open(sys.argv[2], "w").write(ex)
+    print("examples", num[0], len(ex)//1024, "KB")
 print(len(doc) // 1024, "KB")
